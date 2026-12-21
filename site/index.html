@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>glb-lint — Local Browser GLB 2.0 Inspector</title>
+  <style>
+    :root { --bg:#f8fafc; --card:#fff; --border:#e2e8f0; --fg:#0f172a; --muted:#64748b; --subtle:#f1f5f9; --primary:#2563eb; --pfg:#fff; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --link:#1d4ed8; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#0b1120; --card:#111827; --border:#1f2937; --fg:#f1f5f9; --muted:#94a3b8; --subtle:#1e293b; --primary:#3b82f6; --pfg:#0b1120; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --link:#60a5fa; } }
+    *{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC",sans-serif;background:var(--bg);color:var(--fg);font-size:14px;line-height:1.5}
+    a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+    .wrap{max-width:1000px;margin:0 auto;padding:24px 16px 48px}
+    header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+    h1{margin:0;font-size:24px} .sub{margin:4px 0 0;color:var(--muted)}
+    .seg{display:inline-flex;padding:3px;border:1px solid var(--border);border-radius:9px;background:var(--subtle)}
+    .seg button{border:0;background:transparent;color:var(--muted);padding:6px 11px;border-radius:6px;font-weight:600;cursor:pointer;font-size:13px}
+    .seg button.active{background:var(--primary);color:var(--pfg)}
+    .controls{display:flex;gap:8px;align-items:center}
+    .btn-link,.btn{padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--fg);font-size:13px;cursor:pointer}
+    .drop{margin-top:18px;border:2px dashed var(--border);border-radius:12px;padding:26px;text-align:center;background:var(--card)}
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:16px}
+    .kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px}
+    .kpi-label{font-size:12px;color:var(--muted)} .kpi-val{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+    .warn{color:var(--warn)} .ok{color:var(--ok)} .bad{color:var(--bad)}
+    footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div><h1>glb-lint</h1><p class="sub" id="sub"></p></div>
+      <div class="controls">
+        <div class="seg"><button id="lang-en" type="button">EN</button><button id="lang-zh" type="button">中文</button></div>
+        <a class="btn-link" href="https://github.com/dengking-ai/glb-lint" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </header>
+    <div class="drop" id="dropzone">
+      <p id="drop-text" style="margin:0 0 12px;"></p>
+      <input id="file-in" type="file" accept=".glb" style="display:none" />
+      <button class="btn" id="pick-btn" type="button"></button>
+      <button class="btn" id="sample-btn" type="button" style="margin-left:8px;"></button>
+    </div>
+    <div id="error" class="card bad" style="display:none;"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="card" id="findings-card" style="display:none;">
+      <h2 id="findings-title" style="margin:0 0 10px;font-size:15px;"></h2>
+      <ul id="findings-list" style="margin:0;padding-left:18px;"></ul>
+    </div>
+    <footer id="footer"></footer>
+  </div>
+  <script>
+    const UI = {
+      en: { sub:"Inspect binary GLB 2.0 files 100% locally in your browser (zero uploads).", drop:"Drop a .glb file here, or choose one below.", pick:"Choose .glb file", sample:"Load demo with duplicate materials", title:"Audit Findings", clean:"Clean GLB 2.0 container — no duplicate materials or extra draw-call warnings.", labels:["File Bytes","Meshes","Primitives","Materials","Unique Mats","Dup Extra","Mergeable Prims","Unused Mats"], footer:'Zero-dependency · MIT License · <a href="https://github.com/dengking-ai/glb-lint">glb-lint</a>' },
+      zh: { sub:"在本地浏览器直接解析 GLB 2.0 二进制文件（零上传、无后端）。", drop:"拖入 .glb 文件到这里，或点击下方按钮选择。", pick:"选择 .glb 文件", sample:"加载含重复材质的示例", title:"审计结果", clean:"GLB 2.0 结构健康，未发现重复材质或冗余渲染调用。", labels:["文件字节","Mesh 数","Primitive 数","材质总数","去重后材质","重复冗余数","可合并图元","未引用材质"], footer:'零依赖 · MIT 协议 · <a href="https://github.com/dengking-ai/glb-lint">glb-lint</a>' }
+    };
+    const params = new URLSearchParams(location.search);
+    let lang = (params.get("lang") || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+    let lastReport = null;
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+
+    function canonicalize(obj) {
+      if (Array.isArray(obj)) return obj.map(canonicalize);
+      if (obj && typeof obj === "object") {
+        const out = {};
+        Object.keys(obj).sort().forEach((k) => { if (k !== "name") out[k] = canonicalize(obj[k]); });
+        return out;
+      }
+      return obj;
+    }
+
+    function parseGLB(buf) {
+      if (buf.byteLength < 12) throw new Error("File too short for GLB header.");
+      const dv = new DataView(buf);
+      if (dv.getUint32(0, true) !== 0x46546C67) throw new Error("Invalid GLB magic header.");
+      if (dv.getUint32(4, true) !== 2) throw new Error("Unsupported GLB version (expected 2).");
+      let off = 12, gltf = null;
+      while (off + 8 <= buf.byteLength) {
+        const len = dv.getUint32(off, true), type = dv.getUint32(off + 4, true);
+        off += 8;
+        if (off + len > buf.byteLength) throw new Error("Chunk exceeds file boundary.");
+        if (type === 0x4E4F534A) {
+          const text = new TextDecoder().decode(new Uint8Array(buf, off, len)).replace(/[ \0]+$/, "");
+          gltf = JSON.parse(text);
+        }
+        off += len;
+      }
+      if (!gltf) throw new Error("Missing JSON chunk.");
+      return { gltf, bytes: buf.byteLength };
+    }
+
+    function audit(gltf, bytes) {
+      const mats = gltf.materials || [], meshes = gltf.meshes || [];
+      const sigMap = new Map(), remap = [];
+      let dupExtra = 0;
+      mats.forEach((m, i) => {
+        const sig = JSON.stringify(canonicalize(m));
+        if (!sigMap.has(sig)) { sigMap.set(sig, i); remap[i] = i; }
+        else { remap[i] = sigMap.get(sig); dupExtra++; }
+      });
+      let prims = 0, mergeable = 0;
+      const used = new Set();
+      meshes.forEach((mesh) => {
+        const seen = new Map();
+        (mesh.primitives || []).forEach((p) => {
+          prims++;
+          const m = typeof p.material === "number" ? p.material : null;
+          if (m !== null) used.add(m);
+          const key = `${m !== null ? remap[m] : "none"}:${p.mode ?? 4}`;
+          seen.set(key, (seen.get(key) || 0) + 1);
+        });
+        seen.forEach((cnt) => { if (cnt > 1) mergeable += cnt - 1; });
+      });
+      const unused = mats.filter((_, i) => !used.has(i)).length;
+      const warnings = [];
+      if (dupExtra) warnings.push(lang==="zh" ? `发现 ${dupExtra} 个完全相同的重复材质（建议执行 glb-lint dedupe）。` : `Found ${dupExtra} duplicate identical material(s) — run glb-lint dedupe.`);
+      if (mergeable) warnings.push(lang==="zh" ? `发现 ${mergeable} 个同材质+同模式的冗余 Primitive（额外 draw call）。` : `Found ${mergeable} primitive(s) sharing identical material+mode in the same mesh.`);
+      if (unused) warnings.push(lang==="zh" ? `发现 ${unused} 个未被引用的闲置材质。` : `Found ${unused} unreferenced material(s).`);
+      return { bytes, meshes: meshes.length, prims, mats: mats.length, unique: mats.length - dupExtra, dupExtra, mergeable, unused, warnings };
+    }
+
+    function render() {
+      const t = UI[lang];
+      document.documentElement.lang = lang;
+      document.getElementById("lang-en").classList.toggle("active", lang === "en");
+      document.getElementById("lang-zh").classList.toggle("active", lang === "zh");
+      document.getElementById("sub").textContent = t.sub;
+      document.getElementById("drop-text").textContent = t.drop;
+      document.getElementById("pick-btn").textContent = t.pick;
+      document.getElementById("sample-btn").textContent = t.sample;
+      document.getElementById("findings-title").textContent = t.title;
+      document.getElementById("footer").innerHTML = t.footer;
+      if (!lastReport) return;
+      const r = audit(lastReport.gltf, lastReport.bytes);
+      const vals = [r.bytes.toLocaleString(), r.meshes, r.prims, r.mats, r.unique, r.dupExtra, r.mergeable, r.unused];
+      document.getElementById("kpis").innerHTML = t.labels.map((lbl, i) => `<div class="kpi"><div class="kpi-label">${esc(lbl)}</div><div class="kpi-val ${i>=5 && vals[i]>0 ? 'warn' : ''}">${esc(vals[i])}</div></div>`).join("");
+      document.getElementById("findings-card").style.display = "block";
+      document.getElementById("findings-list").innerHTML = r.warnings.length ? r.warnings.map((w) => `<li class="warn">${esc(w)}</li>`).join("") : `<li class="ok">${esc(t.clean)}</li>`;
+    }
+
+    function loadSample() {
+      document.getElementById("error").style.display = "none";
+      lastReport = {
+        bytes: 412,
+        gltf: {
+          asset: { version: "2.0" },
+          materials: [
+            { name: "Wall_A", pbrMetallicRoughness: { baseColorFactor: [0.8,0.8,0.8,1], metallicFactor: 0 } },
+            { name: "Wall_B", pbrMetallicRoughness: { baseColorFactor: [0.8,0.8,0.8,1], metallicFactor: 0 } },
+            { name: "Unused_Metal", pbrMetallicRoughness: { baseColorFactor: [0.2,0.2,0.2,1], metallicFactor: 1 } }
+          ],
+          meshes: [{ name: "Room", primitives: [{ material: 0, mode: 4 }, { material: 1, mode: 4 }] }]
+        }
+      };
+      render();
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+      try {
+        const parsed = parseGLB(await file.arrayBuffer());
+        document.getElementById("error").style.display = "none";
+        lastReport = parsed;
+        render();
+      } catch (err) {
+        const el = document.getElementById("error");
+        el.textContent = err.message; el.style.display = "block";
+      }
+    }
+
+    document.getElementById("lang-en").addEventListener("click", () => { lang="en"; render(); });
+    document.getElementById("lang-zh").addEventListener("click", () => { lang="zh"; render(); });
+    document.getElementById("pick-btn").addEventListener("click", () => document.getElementById("file-in").click());
+    document.getElementById("file-in").addEventListener("change", (e) => handleFile(e.target.files[0]));
+    document.getElementById("sample-btn").addEventListener("click", loadSample);
+    const dz = document.getElementById("dropzone");
+    dz.addEventListener("dragover", (e) => e.preventDefault());
+    dz.addEventListener("drop", (e) => { e.preventDefault(); handleFile(e.dataTransfer.files[0]); });
+    loadSample();
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "glb-lint"
+version = "0.1.0"
+description = "Zero-dependency binary GLB 2.0 inspector, duplicate-material deduplicator, draw-call auditor, and atomic writer for AI 3D pipelines."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "dengking-ai" }]
+keywords = ["gltf", "glb", "3d", "ai-agents", "blender", "mcp", "optimization", "linter"]
+
+[project.scripts]
+glb-lint = "glb_lint.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["glb_lint*"]
