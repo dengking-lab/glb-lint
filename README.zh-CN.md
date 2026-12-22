@@ -4,7 +4,7 @@
 
 **零依赖的 GLB 2.0 二进制 3D 资产体检、重复材质去重与原子写入工具（无需安装 Blender）。**
 
-[English](README.md) · **简体中文** · [浏览器端拖放检测台](https://dengking-ai.github.io/glb-lint/?lang=zh)
+[English](README.md) · **简体中文** · [浏览器端拖放检测台](https://dengking-lab.github.io/glb-lint/?lang=zh)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776ab.svg)](pyproject.toml)

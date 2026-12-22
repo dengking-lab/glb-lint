@@ -4,7 +4,7 @@
 
 **Zero-dependency binary GLB 2.0 inspector, duplicate-material deduplicator, draw-call auditor, and atomic writer for AI 3D pipelines.**
 
-**English** · [简体中文](README.zh-CN.md) · [Browser GLB Inspector (Zero Upload)](https://dengking-ai.github.io/glb-lint/)
+**English** · [简体中文](README.zh-CN.md) · [Browser GLB Inspector (Zero Upload)](https://dengking-lab.github.io/glb-lint/)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776ab.svg)](pyproject.toml)

@@ -32,7 +32,7 @@
       <div><h1>glb-lint</h1><p class="sub" id="sub"></p></div>
       <div class="controls">
         <div class="seg"><button id="lang-en" type="button">EN</button><button id="lang-zh" type="button">中文</button></div>
-        <a class="btn-link" href="https://github.com/dengking-ai/glb-lint" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn-link" href="https://github.com/dengking-lab/glb-lint" target="_blank" rel="noopener">GitHub</a>
       </div>
     </header>
     <div class="drop" id="dropzone">
@@ -51,8 +51,8 @@
   </div>
   <script>
     const UI = {
-      en: { sub:"Inspect binary GLB 2.0 files 100% locally in your browser (zero uploads).", drop:"Drop a .glb file here, or choose one below.", pick:"Choose .glb file", sample:"Load demo with duplicate materials", title:"Audit Findings", clean:"Clean GLB 2.0 container — no duplicate materials or extra draw-call warnings.", labels:["File Bytes","Meshes","Primitives","Materials","Unique Mats","Dup Extra","Mergeable Prims","Unused Mats"], footer:'Zero-dependency · MIT License · <a href="https://github.com/dengking-ai/glb-lint">glb-lint</a>' },
-      zh: { sub:"在本地浏览器直接解析 GLB 2.0 二进制文件（零上传、无后端）。", drop:"拖入 .glb 文件到这里，或点击下方按钮选择。", pick:"选择 .glb 文件", sample:"加载含重复材质的示例", title:"审计结果", clean:"GLB 2.0 结构健康，未发现重复材质或冗余渲染调用。", labels:["文件字节","Mesh 数","Primitive 数","材质总数","去重后材质","重复冗余数","可合并图元","未引用材质"], footer:'零依赖 · MIT 协议 · <a href="https://github.com/dengking-ai/glb-lint">glb-lint</a>' }
+      en: { sub:"Inspect binary GLB 2.0 files 100% locally in your browser (zero uploads).", drop:"Drop a .glb file here, or choose one below.", pick:"Choose .glb file", sample:"Load demo with duplicate materials", title:"Audit Findings", clean:"Clean GLB 2.0 container — no duplicate materials or extra draw-call warnings.", labels:["File Bytes","Meshes","Primitives","Materials","Unique Mats","Dup Extra","Mergeable Prims","Unused Mats"], footer:'Zero-dependency · MIT License · <a href="https://github.com/dengking-lab/glb-lint">glb-lint</a>' },
+      zh: { sub:"在本地浏览器直接解析 GLB 2.0 二进制文件（零上传、无后端）。", drop:"拖入 .glb 文件到这里，或点击下方按钮选择。", pick:"选择 .glb 文件", sample:"加载含重复材质的示例", title:"审计结果", clean:"GLB 2.0 结构健康，未发现重复材质或冗余渲染调用。", labels:["文件字节","Mesh 数","Primitive 数","材质总数","去重后材质","重复冗余数","可合并图元","未引用材质"], footer:'零依赖 · MIT 协议 · <a href="https://github.com/dengking-lab/glb-lint">glb-lint</a>' }
     };
     const params = new URLSearchParams(location.search);
     let lang = (params.get("lang") || "").toLowerCase().startsWith("zh") ? "zh" : "en";

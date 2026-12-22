@@ -9,7 +9,7 @@ description = "Zero-dependency binary GLB 2.0 inspector, duplicate-material dedu
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-authors = [{ name = "dengking-ai" }]
+authors = [{ name = "dengking-lab" }]
 keywords = ["gltf", "glb", "3d", "ai-agents", "blender", "mcp", "optimization", "linter"]
 
 [project.scripts]
